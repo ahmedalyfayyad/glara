@@ -61,7 +61,6 @@ export function Header({ user }: { user: SessionUser }) {
 
   function switchLocale() {
     const next = otherLocale(locale);
-    document.cookie = `glara_locale=${next};path=/;max-age=${60 * 60 * 24 * 365};samesite=lax`;
     router.push(`/${next}${strippedPath === "/" ? "" : strippedPath}`);
     router.refresh();
   }
@@ -226,6 +225,9 @@ export function Header({ user }: { user: SessionUser }) {
                 {link.label}
               </Link>
             ))}
+            <Link href={href("/guides")} className="py-3 text-2xl font-light tracking-[0.03em]">
+              {t.nav.guides}
+            </Link>
             <Link href={href("/contact")} className="py-3 text-2xl font-light tracking-[0.03em]">
               {t.contact.title}
             </Link>

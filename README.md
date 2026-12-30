@@ -20,7 +20,7 @@ npm run dev
 ```
 
 The app runs at http://localhost:3000 and opens in Arabic; the header toggle switches
-to English and is remembered in a `glara_locale` cookie.
+to English for as long as the visitor stays on `/en`.
 
 ### Seeded accounts
 
@@ -103,10 +103,12 @@ Every page lives under `/[locale]`, where locale is `en` or `ar`.
 | `/account`                 | Orders, saved units, saved configurations                   |
 | `/account/login`, `/register` | Session auth                                             |
 | `/support/[topic]`         | Installation, warranty, care, FAQs                          |
+| `/guides`, `/guides/[slug]` | Buying guides, in `src/content/guides.ts`                 |
 | `/contact`                 | WhatsApp and phone                                          |
 | `/admin`                   | Dashboard, orders, products, enquiries, subscribers         |
 
-`/sitemap.xml` and `/robots.txt` are generated from the catalogue.
+`/sitemap.xml` and `/robots.txt` are generated from the catalogue. `/llms.txt` is the
+same content in plain text for AI assistants.
 
 ## API
 
@@ -122,7 +124,8 @@ Every page lives under `/[locale]`, where locale is `en` or `ar`.
 
 ## How it fits together
 
-**Locale.** `src/middleware.ts` redirects bare paths to a locale prefix.
+**Locale.** Arabic is the default: `src/middleware.ts` permanently redirects any bare
+path to `/ar`, whatever the browser language.
 `src/i18n/dictionaries/{en,ar}.ts` hold every string; the English file is the
 source of the `Dictionary` type, so a missing Arabic key is a build error.
 Direction, fonts and metadata all follow from the route param.

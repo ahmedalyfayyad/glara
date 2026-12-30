@@ -12,7 +12,7 @@ import { getDictionary } from "@/i18n";
 import { isLocale, locales, localeDirection, type Locale } from "@/i18n/config";
 import { getSessionUser } from "@/lib/auth";
 import { readCart } from "@/lib/cart";
-import { localeAlternates, siteUrl } from "@/lib/site";
+import { pageMetadata, siteUrl } from "@/lib/site";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -52,30 +52,15 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
   const { locale } = await params;
+  // An address that matched no page still renders this layout's head.
+  if (!isLocale(locale)) return { robots: { index: false } };
   const t = getDictionary(locale);
   const base = siteUrl();
 
   return {
+    ...pageMetadata({ locale, title: t.meta.homeTitle, description: t.meta.description }),
     metadataBase: new URL(base),
     title: { default: t.meta.homeTitle, template: `%s — ${t.meta.siteName}` },
-    description: t.meta.description,
-    alternates: localeAlternates(locale),
-    openGraph: {
-      title: t.meta.homeTitle,
-      description: t.meta.description,
-      siteName: t.meta.siteName,
-      locale: locale === "ar" ? "ar_EG" : "en_US",
-      alternateLocale: locale === "ar" ? "en_US" : "ar_EG",
-      url: `${base}/${locale}`,
-      type: "website",
-      images: [{ url: "/brand/og.jpg", width: 1200, height: 630, alt: t.meta.homeTitle }],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: t.meta.homeTitle,
-      description: t.meta.description,
-      images: ["/brand/og.jpg"],
-    },
     robots: {
       index: true,
       follow: true,

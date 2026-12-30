@@ -4,7 +4,7 @@ import { WhatsAppButton } from "@/components/site/WhatsAppButton";
 import { InstagramIcon, PhoneIcon, TikTokIcon } from "@/components/icons";
 import { getDictionary, toLocale } from "@/i18n";
 import { PHONE_DISPLAY, SOCIAL, TEL_HREF, whatsappHref } from "@/lib/contact";
-import { localeAlternates } from "@/lib/site";
+import { pageMetadata } from "@/lib/site";
 
 export async function generateMetadata({
   params,
@@ -14,11 +14,7 @@ export async function generateMetadata({
   const { locale: localeParam } = await params;
   const locale = toLocale(localeParam);
   const t = getDictionary(locale);
-  return {
-    title: t.contact.title,
-    description: t.contact.subtitle,
-    alternates: localeAlternates(locale, "/contact"),
-  };
+  return pageMetadata({ locale, path: "/contact", title: t.meta.contactTitle, description: t.contact.subtitle });
 }
 
 export default async function ContactPage({ params }: { params: Promise<{ locale: string }> }) {

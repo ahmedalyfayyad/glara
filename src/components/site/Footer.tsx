@@ -12,6 +12,7 @@ export function Footer({ locale }: { locale: Locale }) {
       links: [
         { label: t.footer.all, path: "/units" },
         { label: t.footer.custom, path: "/customize" },
+        { label: t.nav.guides, path: "/guides" },
       ],
     },
     {

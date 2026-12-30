@@ -3,7 +3,7 @@ import { PageTitle } from "@/components/site/PageTitle";
 import { CustomizeLab, type LabProduct } from "@/components/lab/CustomizeLab";
 import { listProducts } from "@/lib/queries";
 import { getDictionary, type Locale, toLocale } from "@/i18n";
-import { localeAlternates } from "@/lib/site";
+import { pageMetadata } from "@/lib/site";
 
 export async function generateMetadata({
   params,
@@ -13,11 +13,7 @@ export async function generateMetadata({
   const { locale: localeParam } = await params;
   const locale = toLocale(localeParam);
   const t = getDictionary(locale);
-  return {
-    title: t.meta.customizeTitle,
-    description: t.lab.subtitle,
-    alternates: localeAlternates(locale, "/customize"),
-  };
+  return pageMetadata({ locale, path: "/customize", title: t.meta.customizeTitle, description: t.lab.subtitle });
 }
 
 export default async function CustomizePage({

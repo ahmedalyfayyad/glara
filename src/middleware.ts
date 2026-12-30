@@ -1,21 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { defaultLocale, locales } from "./i18n/config";
 
-const LOCALE_COOKIE = "glara_locale";
-
 const PUBLIC_FILE = /\.(?:png|jpe?g|svg|webp|avif|ico|gif|txt|xml|webmanifest|woff2?)$/i;
 
 /*
- * Customers are in Egypt and many of their phones are set to English, so the
- * browser language is a poor guide. Arabic first; the header toggle is remembered.
+ * Arabic is the site's language. An address without a locale always opens in
+ * Arabic, whatever the browser asks for and whatever the visitor read last time;
+ * English is one tap away in the header. One fixed answer is also what lets the
+ * redirect be permanent, so search engines credit /ar with links to the bare domain.
  */
-function pickLocale(request: NextRequest): string {
-  const cookie = request.cookies.get(LOCALE_COOKIE)?.value;
-  if (cookie && (locales as readonly string[]).includes(cookie)) return cookie;
-
-  return defaultLocale;
-}
-
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
@@ -31,25 +24,11 @@ export function middleware(request: NextRequest) {
   const hasLocale = locales.some(
     (locale) => pathname === `/${locale}` || pathname.startsWith(`/${locale}/`),
   );
+  if (hasLocale) return NextResponse.next();
 
-  if (hasLocale) {
-    const current = pathname.split("/")[1];
-    const response = NextResponse.next();
-    // Remember the last locale the visitor actually browsed in.
-    if (request.cookies.get(LOCALE_COOKIE)?.value !== current) {
-      response.cookies.set(LOCALE_COOKIE, current, {
-        path: "/",
-        maxAge: 60 * 60 * 24 * 365,
-        sameSite: "lax",
-      });
-    }
-    return response;
-  }
-
-  const locale = pickLocale(request);
   const url = request.nextUrl.clone();
-  url.pathname = `/${locale}${pathname === "/" ? "" : pathname}`;
-  return NextResponse.redirect(url);
+  url.pathname = `/${defaultLocale}${pathname === "/" ? "" : pathname}`;
+  return NextResponse.redirect(url, 308);
 }
 
 export const config = {

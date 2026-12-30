@@ -5,19 +5,27 @@ const en = {
     description:
       "Wall-hung bathroom vanities in four finishes, made to measure for your bathroom. Lifetime warranty on the material against water, 5 years on screws and fixings. WhatsApp 01021663521.",
     homeTitle: "GLARA | Wall-hung bathroom vanities made to your size",
-    unitsTitle: "Bathroom vanities",
+    unitsTitle: "Wall-hung bathroom vanities in four finishes",
     unitsDescription:
       "A wall-hung vanity with two handleless drawers, in four finishes: sage green, light oak, walnut and gloss white.",
-    customizeTitle: "Make it yours",
+    customizeTitle: "Made-to-measure bathroom vanity",
     cartTitle: "Cart",
     checkoutTitle: "Checkout",
     accountTitle: "Account",
+    contactTitle: "Ask for a vanity price: WhatsApp and phone",
+    supportTitles: {
+      installation: "Vanity size and installation",
+      warranty: "Bathroom vanity warranty against water",
+      care: "Cleaning and caring for a vanity",
+      faqs: "Vanity questions: price, material and size",
+    },
   },
 
   nav: {
     units: "Vanities",
     customize: "Made to measure",
     warranty: "Warranty",
+    guides: "Buying guide",
     account: "Account",
     cart: "Cart",
     openMenu: "Open menu",
@@ -259,6 +267,21 @@ const en = {
     placedOn: "Placed {date}",
   },
 
+  guides: {
+    title: "Buying guide",
+    metaTitle: "Bathroom vanity guide: size, height and colour",
+    subtitle: "Short answers to what people ask before buying a vanity, from us or from anyone else.",
+    description:
+      "How to measure for a bathroom vanity, basin height, wall-hung or floor-standing, small spaces, colours, and what to ask before you pay.",
+    more: "More guides",
+    all: "All guides",
+    homeTitle: "Before you buy a vanity",
+    askTitle: "A question about your bathroom?",
+    askBody: "Send a photo of the space with its width and depth on WhatsApp and we tell you what works.",
+    imageNote: "Images are renderings of the design.",
+    pairsTitle: "What it goes with",
+  },
+
   support: {
     title: "Support",
     installation: {
@@ -342,6 +365,18 @@ const en = {
         {
           q: "Delivery and installation?",
           a: "They depend on your area and your wall. Tell us where you are on WhatsApp and we agree both before you confirm.",
+        },
+        {
+          q: "How high should a bathroom basin be?",
+          a: "The rim usually sits 80 to 90 cm above the finished floor. With a wall-hung unit, settle the height before the plumbing goes in.",
+        },
+        {
+          q: "Can a wall-hung unit go on any wall?",
+          a: "Concrete and solid brick are the easiest. Hollow brick needs its own fixings, and plasterboard needs backing or fixing into the frame.",
+        },
+        {
+          q: "Should I measure before or after tiling?",
+          a: "After. Tiles and mortar can take a centimetre or two from each side. Measure at the top and the bottom and use the smaller number.",
         },
       ],
     },

@@ -5,7 +5,9 @@ import { ButtonLink } from "@/components/ui/Button";
 import { Reveal } from "@/components/ui/Reveal";
 import { getDictionary, toLocale } from "@/i18n";
 import { listProducts } from "@/lib/queries";
-import { localeAlternates } from "@/lib/site";
+import { JsonLd } from "@/components/site/JsonLd";
+import { breadcrumbs } from "@/lib/schema";
+import { pageMetadata, siteUrl } from "@/lib/site";
 
 export async function generateMetadata({
   params,
@@ -15,11 +17,12 @@ export async function generateMetadata({
   const { locale: localeParam } = await params;
   const locale = toLocale(localeParam);
   const t = getDictionary(locale);
-  return {
+  return pageMetadata({
+    locale,
+    path: "/units",
     title: t.meta.unitsTitle,
     description: t.meta.unitsDescription,
-    alternates: localeAlternates(locale, "/units"),
-  };
+  });
 }
 
 export default async function UnitsPage({ params }: { params: Promise<{ locale: string }> }) {
@@ -30,6 +33,19 @@ export default async function UnitsPage({ params }: { params: Promise<{ locale: 
 
   return (
     <>
+      <JsonLd data={breadcrumbs(locale, [{ name: t.units.title, path: "/units" }])} />
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "ItemList",
+          name: t.meta.unitsTitle,
+          itemListElement: products.map((product, index) => ({
+            "@type": "ListItem",
+            position: index + 1,
+            url: `${siteUrl()}/${locale}/units/${product.slug}`,
+          })),
+        }}
+      />
       <PageTitle size="md" subtitle={t.units.subtitle}>
         {t.units.title}
       </PageTitle>

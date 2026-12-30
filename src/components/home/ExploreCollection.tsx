@@ -43,7 +43,6 @@ export function ExploreCollection({
             <ProductCard
               product={product}
               locale={locale}
-              priority={index < 2}
               sizes="(min-width: 1024px) 23vw, (min-width: 640px) 46vw, 76vw"
             />
           </Reveal>

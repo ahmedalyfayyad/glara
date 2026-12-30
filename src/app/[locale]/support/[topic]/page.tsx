@@ -7,7 +7,9 @@ import { Reveal } from "@/components/ui/Reveal";
 import { WhatsAppButton } from "@/components/site/WhatsAppButton";
 import { getDictionary, locales, type Locale, toLocale } from "@/i18n";
 import { whatsappHref } from "@/lib/contact";
-import { localeAlternates } from "@/lib/site";
+import { JsonLd } from "@/components/site/JsonLd";
+import { breadcrumbs, languageTag } from "@/lib/schema";
+import { pageMetadata } from "@/lib/site";
 
 const TOPICS = ["installation", "warranty", "care", "faqs"] as const;
 type Topic = (typeof TOPICS)[number];
@@ -26,11 +28,12 @@ export async function generateMetadata({
   const t = getDictionary(locale);
   if (!TOPICS.includes(topic as Topic)) return {};
   const entry = t.support[topic as Topic];
-  return {
-    title: entry.title,
+  return pageMetadata({
+    locale,
+    path: `/support/${topic}`,
+    title: t.meta.supportTitles[topic as Topic],
     description: entry.intro,
-    alternates: localeAlternates(locale, `/support/${topic}`),
-  };
+  });
 }
 
 export default async function SupportPage({
@@ -47,6 +50,21 @@ export default async function SupportPage({
 
   return (
     <>
+      <JsonLd data={breadcrumbs(locale, [{ name: entry.title, path: `/support/${topic}` }])} />
+      {topic === "faqs" && (
+        <JsonLd
+          data={{
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            inLanguage: languageTag(locale),
+            mainEntity: t.support.faqs.items.map((item) => ({
+              "@type": "Question",
+              name: item.q,
+              acceptedAnswer: { "@type": "Answer", text: item.a },
+            })),
+          }}
+        />
+      )}
       <PageTitle size="md" eyebrow={t.support.title} subtitle={entry.intro}>
         {entry.title}
       </PageTitle>

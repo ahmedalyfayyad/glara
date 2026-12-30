@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import Link from "next/link";
 import { ProductDetail, type DetailProduct } from "@/components/product/ProductDetail";
 import { ProductCard } from "@/components/product/ProductCard";
@@ -8,7 +8,11 @@ import { getProductBySlug, listProducts, localised } from "@/lib/queries";
 import { prisma } from "@/lib/prisma";
 import { getDictionary, type Locale, toLocale } from "@/i18n";
 import { CURRENCY } from "@/lib/money";
-import { localeAlternates, siteUrl } from "@/lib/site";
+import { JsonLd } from "@/components/site/JsonLd";
+import { finishCopy, imageAlt } from "@/content/finishes";
+import { getGuide } from "@/content/guides";
+import { breadcrumbs, organization, orgRef } from "@/lib/schema";
+import { pageMetadata, siteUrl } from "@/lib/site";
 import { parseSpecs } from "@/lib/utils";
 
 export async function generateMetadata({
@@ -24,16 +28,14 @@ export async function generateMetadata({
   const name = localised(product, "name", locale as Locale);
   const tagline = localised(product, "tagline", locale as Locale);
 
-  return {
-    title: name,
-    description: tagline,
-    alternates: localeAlternates(locale, `/units/${slug}`),
-    openGraph: {
-      title: name,
-      description: tagline,
-      images: product.images[0] ? [product.images[0].url] : undefined,
-    },
-  };
+  const copy = finishCopy[slug]?.[locale];
+  return pageMetadata({
+    locale,
+    path: `/units/${slug}`,
+    title: copy?.title ?? name,
+    description: copy?.description ?? tagline,
+    image: product.images[0]?.url,
+  });
 }
 
 export default async function ProductPage({
@@ -49,7 +51,7 @@ export default async function ProductPage({
   if (!product) {
     // A unit we no longer make: old links and search results land on the range.
     const retired = await prisma.product.findUnique({ where: { slug }, select: { id: true } });
-    if (retired) redirect(`/${locale}/units`);
+    if (retired) permanentRedirect(`/${locale}/units`);
     notFound();
   }
 
@@ -78,7 +80,7 @@ export default async function ProductPage({
     })),
     images: product.images.map((image) => ({
       url: image.url,
-      alt: image.alt,
+      alt: imageAlt(image.url, image.alt, locale),
     })),
     finishes: product.finishes.map((finish) => ({
       key: finish.key,
@@ -90,51 +92,59 @@ export default async function ProductPage({
     sizes: product.sizes.map((size) => ({ label: size.label, priceDelta: size.priceDelta })),
   };
 
+  const base = siteUrl();
+  const url = `${base}/${locale}/units/${slug}`;
+  const copy = finishCopy[slug]?.[locale];
+  const colourGuide = getGuide("vanity-colour");
+
   const jsonLd = {
     "@context": "https://schema.org",
-    "@type": "Product",
-    name: detail.name,
-    description: detail.tagline,
-    image: detail.images.map((image) => `${siteUrl()}${image.url}`),
-    brand: { "@type": "Brand", name: "GLARA" },
-    color: detail.finishes[0]?.label,
-    // No price yet means no offer: search engines must never be told "0".
-    ...(product.basePrice > 0 && {
-      offers: {
-        "@type": "Offer",
-        price: product.basePrice,
-        priceCurrency: CURRENCY,
-        availability: "https://schema.org/PreOrder",
-      },
-    }),
-  };
-
-  const base = siteUrl();
-  const breadcrumbLd = {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: [
-      { "@type": "ListItem", position: 1, name: t.meta.siteName, item: `${base}/${locale}` },
-      { "@type": "ListItem", position: 2, name: t.units.title, item: `${base}/${locale}/units` },
+    "@graph": [
       {
-        "@type": "ListItem",
-        position: 3,
-        name: detail.name,
-        item: `${base}/${locale}/units/${slug}`,
+        "@type": "Product",
+        "@id": `${url}#product`,
+        url,
+        sku: slug,
+        name: copy?.title ?? detail.name,
+        description: copy?.description ?? detail.tagline,
+        image: detail.images.map((image) => `${base}${image.url}`),
+        brand: { "@type": "Brand", name: "GLARA" },
+        manufacturer: orgRef(),
+        category: detail.collection,
+        color: detail.finishes[0]?.label,
+        material: t.home.materialTitle,
+        additionalProperty: [
+          ...detail.specs.map((spec) => ({
+            "@type": "PropertyValue",
+            name: spec.label,
+            value: spec.value,
+          })),
+          { "@type": "PropertyValue", name: t.product.warranty, value: detail.warranty },
+        ],
+        // No price yet means no offer: search engines must never be told "0".
+        ...(product.basePrice > 0 && {
+          offers: {
+            "@type": "Offer",
+            url,
+            price: product.basePrice,
+            priceCurrency: CURRENCY,
+            availability: "https://schema.org/PreOrder",
+          },
+        }),
       },
+      organization(locale),
     ],
   };
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }}
+      <JsonLd
+        data={breadcrumbs(locale, [
+          { name: t.units.title, path: "/units" },
+          { name: detail.name, path: `/units/${slug}` },
+        ])}
       />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
+      <JsonLd data={jsonLd} />
 
       <div className="shell pb-20 pt-8 md:pb-28 md:pt-12">
         <nav aria-label="Breadcrumb" className="mb-8 text-sm text-ink-40 md:mb-12">
@@ -146,6 +156,25 @@ export default async function ProductPage({
         </nav>
 
         <ProductDetail product={detail} colours={colours} />
+
+        {copy && (
+          <section className="mx-auto mt-20 max-w-[760px] text-center md:mt-28">
+            <h2 className="text-2xl font-light md:text-3xl">{t.guides.pairsTitle}</h2>
+            {copy.pairs.map((line) => (
+              <p key={line} className="mt-4 text-base leading-[1.9] text-ink-70">
+                {line}
+              </p>
+            ))}
+            {colourGuide && (
+              <Link
+                href={`/${locale}/guides/${colourGuide.slug}`}
+                className="mt-6 inline-block text-base underline decoration-gold decoration-1 underline-offset-8 transition-colors hover:text-gold-dark"
+              >
+                {colourGuide[locale].title}
+              </Link>
+            )}
+          </section>
+        )}
 
         {related.length > 0 && (
           <section className="mt-24 md:mt-32">

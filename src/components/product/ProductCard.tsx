@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ProductListItem } from "@/lib/queries";
 import type { Locale } from "@/i18n";
+import { imageAlt } from "@/content/finishes";
 import { cx } from "@/lib/utils";
 import { Price } from "@/components/product/Price";
 
@@ -23,7 +24,7 @@ export function ProductCard({
     <div className={"relative aspect-4/5 w-full overflow-hidden bg-bone"}>
       <Image
         src={product.image}
-        alt={product.imageAlt}
+        alt={imageAlt(product.image, product.imageAlt, locale)}
         fill
         sizes={sizes}
         priority={priority}

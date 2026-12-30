@@ -1,4 +1,6 @@
-import { defaultLocale, locales } from "@/i18n/config";
+import type { Metadata } from "next";
+import { getDictionary } from "@/i18n";
+import { defaultLocale, locales, type Locale } from "@/i18n/config";
 
 /**
  * Canonical origin for metadata, sitemap, robots and JSON-LD.
@@ -36,5 +38,53 @@ export function localeAlternates(locale: string, path: string = "") {
     canonical: `/${locale}${path}`,
     // x-default names the version to serve a reader whose language we do not publish.
     languages: { ...languages, "x-default": `/${defaultLocale}${path}` },
+  };
+}
+
+/**
+ * Everything a public page tells search engines and link previews. Next does
+ * not merge `openGraph` or `twitter` with the layout's either, so a page that
+ * set only a title was shared on WhatsApp as if it were the home page.
+ */
+export function pageMetadata({
+  locale,
+  path = "",
+  title,
+  description,
+  image,
+  article,
+}: {
+  locale: Locale;
+  path?: string;
+  title: string;
+  description: string;
+  image?: string;
+  article?: { published: string; modified: string };
+}): Metadata {
+  const shared = {
+    title,
+    description,
+    url: `/${locale}${path}`,
+    siteName: getDictionary(locale).meta.siteName,
+    locale: locale === "ar" ? "ar_EG" : "en_US",
+    alternateLocale: locale === "ar" ? "en_US" : "ar_EG",
+    images: image
+      ? [{ url: image, alt: title }]
+      : [{ url: "/brand/og.jpg", width: 1200, height: 630, alt: title }],
+  };
+
+  return {
+    title,
+    description,
+    alternates: localeAlternates(locale, path),
+    openGraph: article
+      ? { ...shared, type: "article", publishedTime: article.published, modifiedTime: article.modified }
+      : { ...shared, type: "website" },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [image ?? "/brand/og.jpg"],
+    },
   };
 }
