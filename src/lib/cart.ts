@@ -47,17 +47,17 @@ export async function readCart(): Promise<CartView> {
   const user = await getSessionUser();
 
   const cart = token
-    ? await prisma.cart.findUnique({ where: { token }, include: { items: true } })
+    ? await prisma.cart.findUnique({ where: { token }, include: { items: { orderBy: { createdAt: "asc" } } } })
     : user
       ? await prisma.cart.findFirst({
           where: { userId: user.id },
-          include: { items: true },
+          include: { items: { orderBy: { createdAt: "asc" } } },
           orderBy: { updatedAt: "desc" },
         })
       : null;
 
   if (!cart) return emptyCart;
-  return toView(cart.id, cart.items);
+  return toView(cart.id, await onSale(cart.items));
 }
 
 /**
@@ -97,7 +97,7 @@ export async function cartViewById(cartId: string): Promise<CartView> {
     where: { cartId },
     orderBy: { createdAt: "asc" },
   });
-  return toView(cartId, items);
+  return toView(cartId, await onSale(items));
 }
 
 export async function clearCart(cartId: string): Promise<void> {
@@ -117,6 +117,17 @@ type ItemRow = {
   unitPrice: number;
   configId: string | null;
 };
+
+/** A line stays only while its unit is live at a set price. */
+async function onSale(items: ItemRow[]): Promise<ItemRow[]> {
+  if (items.length === 0) return items;
+  const live = await prisma.product.findMany({
+    where: { id: { in: items.map((item) => item.productId) }, active: true, basePrice: { gt: 0 } },
+    select: { id: true },
+  });
+  const ids = new Set(live.map((product) => product.id));
+  return items.filter((item) => ids.has(item.productId));
+}
 
 function toView(id: string, items: ItemRow[]): CartView {
   const lines: CartLine[] = items.map((item) => ({

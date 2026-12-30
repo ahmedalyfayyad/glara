@@ -77,96 +77,22 @@ function toListItem(row: ListRow): ProductListItem {
     basePrice: row.basePrice,
     isNew: row.isNew,
     featured: row.featured,
-    image: row.images[0]?.url ?? "/products/linea-oak-01.png",
+    image: row.images[0]?.url ?? "/products/glara-oak-room.webp",
     imageAlt: row.images[0]?.alt ?? row.name,
-    hoverImage: row.images[1]?.url ?? null,
+    hoverImage: row.images.filter((image) => !image.elevation)[1]?.url ?? null,
     elevationImage: row.images.find((image) => image.elevation)?.url ?? null,
     finishKeys: row.finishes.map((finish) => finish.key),
     swatches: row.finishes,
   };
 }
 
-export type ProductFilters = {
-  type?: string;
-  finish?: string;
-  q?: string;
-  sort?: "featured" | "priceAsc" | "priceDesc" | "newest";
-};
-
-/**
- * PostgreSQL `contains` is case-sensitive unless told otherwise, so "linea" used
- * to miss "Linea" entirely. Each word in the query has to match somewhere — name,
- * collection, tagline, copy, or one of the finishes the unit is offered in — so
- * "oak tower" narrows instead of widening the way a single OR would.
- */
-const like = (value: string) => ({ contains: value, mode: "insensitive" as const });
-
-function matchesToken(token: string) {
-  return {
-    OR: [
-      { name: like(token) },
-      { nameAr: like(token) },
-      { collection: like(token) },
-      { collectionAr: like(token) },
-      { tagline: like(token) },
-      { taglineAr: like(token) },
-      { description: like(token) },
-      { descriptionAr: like(token) },
-      { type: like(token) },
-      { finishes: { some: { OR: [{ label: like(token) }, { labelAr: like(token) }, { key: like(token) }] } } },
-    ],
-  };
-}
-
-export function searchTokens(q: string | undefined): string[] {
-  return (q ?? "")
-    .split(/\s+/)
-    .map((part) => part.trim())
-    .filter((part) => part.length > 1)
-    .slice(0, 6);
-}
-
-export async function listProducts(filters: ProductFilters = {}): Promise<ProductListItem[]> {
-  const { type, finish, q, sort = "featured" } = filters;
-  const tokens = searchTokens(q);
-
+export async function listProducts(): Promise<ProductListItem[]> {
   const rows = await prisma.product.findMany({
-    where: {
-      active: true,
-      ...(type && type !== "all" ? { type } : {}),
-      ...(finish && finish !== "all" ? { finishes: { some: { key: finish } } } : {}),
-      ...(tokens.length ? { AND: tokens.map(matchesToken) } : {}),
-    },
+    where: { active: true },
     select: listSelect,
-    orderBy:
-      sort === "priceAsc"
-        ? [{ basePrice: "asc" }]
-        : sort === "priceDesc"
-          ? [{ basePrice: "desc" }]
-          : sort === "newest"
-            ? [{ createdAt: "desc" }, { sortOrder: "asc" }]
-            : [{ featured: "desc" }, { sortOrder: "asc" }],
+    orderBy: { sortOrder: "asc" },
   });
-
   return rows.map(toListItem);
-}
-
-export async function featuredProducts(limit = 6): Promise<ProductListItem[]> {
-  const rows = await prisma.product.findMany({
-    where: { active: true, featured: true },
-    select: listSelect,
-    orderBy: { sortOrder: "asc" },
-    take: limit,
-  });
-  if (rows.length >= limit) return rows.map(toListItem);
-
-  const fill = await prisma.product.findMany({
-    where: { active: true, featured: false },
-    select: listSelect,
-    orderBy: { sortOrder: "asc" },
-    take: limit - rows.length,
-  });
-  return [...rows, ...fill].map(toListItem);
 }
 
 export async function getProductBySlug(slug: string) {
@@ -177,41 +103,6 @@ export async function getProductBySlug(slug: string) {
       finishes: { orderBy: { sortOrder: "asc" } },
       sizes: { orderBy: { sortOrder: "asc" } },
     },
-  });
-}
-
-export async function relatedProducts(
-  productId: string,
-  type: string,
-  limit = 3,
-): Promise<ProductListItem[]> {
-  const rows = await prisma.product.findMany({
-    where: { active: true, id: { not: productId }, type },
-    select: listSelect,
-    orderBy: { sortOrder: "asc" },
-    take: limit,
-  });
-  if (rows.length >= limit) return rows.map(toListItem);
-
-  const fill = await prisma.product.findMany({
-    where: { active: true, id: { not: productId }, type: { not: type } },
-    select: listSelect,
-    orderBy: { sortOrder: "asc" },
-    take: limit - rows.length,
-  });
-  return [...rows, ...fill].map(toListItem);
-}
-
-/** Base units offered in the customisation lab. */
-export async function labProducts() {
-  return prisma.product.findMany({
-    where: { active: true },
-    include: {
-      images: { orderBy: { sortOrder: "asc" }, take: 1 },
-      finishes: { orderBy: { sortOrder: "asc" } },
-      sizes: { orderBy: { sortOrder: "asc" } },
-    },
-    orderBy: { sortOrder: "asc" },
   });
 }
 

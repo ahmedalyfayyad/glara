@@ -1,17 +1,11 @@
-import { Suspense } from "react";
 import type { Metadata } from "next";
 import { PageTitle } from "@/components/site/PageTitle";
 import { ProductCard } from "@/components/product/ProductCard";
-import { FilterSidebar } from "@/components/units/FilterSidebar";
-import { UnitsToolbar } from "@/components/units/UnitsToolbar";
-import { NewsletterForm } from "@/components/site/NewsletterForm";
 import { ButtonLink } from "@/components/ui/Button";
 import { Reveal } from "@/components/ui/Reveal";
-import { listProducts, type ProductFilters } from "@/lib/queries";
-import { getDictionary, type Locale, toLocale } from "@/i18n";
+import { getDictionary, toLocale } from "@/i18n";
+import { listProducts } from "@/lib/queries";
 import { localeAlternates } from "@/lib/site";
-
-type Search = { type?: string; finish?: string; q?: string; sort?: string };
 
 export async function generateMetadata({
   params,
@@ -21,91 +15,50 @@ export async function generateMetadata({
   const { locale: localeParam } = await params;
   const locale = toLocale(localeParam);
   const t = getDictionary(locale);
-  return { title: t.meta.unitsTitle, alternates: localeAlternates(locale, "/units") };
+  return {
+    title: t.meta.unitsTitle,
+    description: t.meta.unitsDescription,
+    alternates: localeAlternates(locale, "/units"),
+  };
 }
 
-const SORTS = new Set(["featured", "priceAsc", "priceDesc", "newest"]);
-
-export default async function UnitsPage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ locale: string }>;
-  searchParams: Promise<Search>;
-}) {
-  const [{ locale: localeParam }, search] = await Promise.all([params, searchParams]);
+export default async function UnitsPage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale: localeParam } = await params;
   const locale = toLocale(localeParam);
   const t = getDictionary(locale);
-
-  const filters: ProductFilters = {
-    type: search.type,
-    finish: search.finish,
-    q: search.q?.trim() || undefined,
-    sort: SORTS.has(search.sort ?? "") ? (search.sort as ProductFilters["sort"]) : "featured",
-  };
-
-  const products = await listProducts(filters);
-  const mirrorsRequested = search.type === "mirror";
+  const products = await listProducts();
 
   return (
     <>
-      <PageTitle>{t.units.title}</PageTitle>
+      <PageTitle size="md" subtitle={t.units.subtitle}>
+        {t.units.title}
+      </PageTitle>
 
       <div className="shell pb-20 pt-12 md:pb-28 md:pt-16">
-        <div className="grid gap-10 lg:grid-cols-[220px_1fr] lg:gap-14">
-          <Suspense fallback={null}>
-            <FilterSidebar />
-          </Suspense>
-
-          {/* min-w-0: without it the grid column stretches to the rail's full width */}
-          <div className="min-w-0">
-            <Suspense fallback={null}>
-              <UnitsToolbar count={products.length} />
-            </Suspense>
-
-            {products.length > 0 ? (
-              /* Phone: one horizontal rail instead of a column twelve screens tall */
-              <div className="rail -mx-5 mt-10 gap-5 px-5 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-x-8 sm:gap-y-14 sm:overflow-visible sm:px-0 lg:grid-cols-3 lg:gap-y-16">
-                {products.map((product, index) => (
-                  <Reveal
-                    key={product.id}
-                    delay={(index % 3) * 80}
-                    className="w-[72vw] max-w-[360px] sm:w-auto sm:max-w-none"
-                  >
-                    <ProductCard
-                      product={product}
-                      locale={locale}
-                      priority={index < 3}
-                      sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 72vw"
-                    />
-                  </Reveal>
-                ))}
-              </div>
-            ) : mirrorsRequested ? (
-              <div className="mt-14 border border-line p-8 text-center md:p-14">
-                <h2 className="font-display text-2xl leading-snug md:text-3xl">
-                  {t.units.mirrorsSoonTitle}
-                </h2>
-                <p className="mx-auto mt-4 max-w-[46ch] text-base leading-[1.8] text-ink-60">
-                  {t.units.mirrorsSoonBody}
-                </p>
-                <div className="mx-auto mt-8 max-w-sm">
-                  <NewsletterForm />
-                </div>
-              </div>
-            ) : (
-              <div className="mt-14 border border-line p-8 text-center md:p-14">
-                <h2 className="font-display text-2xl md:text-3xl">{t.units.emptyTitle}</h2>
-                <p className="mt-4 text-base text-ink-60">{t.units.emptyBody}</p>
-                <div className="mt-8">
-                  <ButtonLink href={`/${locale}/units`} variant="outline">
-                    {t.common.clearFilters}
-                  </ButtonLink>
-                </div>
-              </div>
-            )}
-          </div>
+        <div className="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
+          {products.map((product, index) => (
+            <Reveal key={product.id} delay={index * 80}>
+              <ProductCard
+                product={product}
+                locale={locale}
+                priority={index < 2}
+                sizes="(min-width: 1024px) 23vw, (min-width: 640px) 45vw, 92vw"
+              />
+            </Reveal>
+          ))}
         </div>
+
+        <section className="mt-20 bg-bone px-6 py-14 text-center md:mt-28 md:py-20">
+          <h2 className="text-[clamp(26px,4vw,40px)] font-light leading-[1.3]">
+            {t.units.customTitle}
+          </h2>
+          <p className="mx-auto mt-4 max-w-[52ch] text-base leading-[1.9] text-ink-70">
+            {t.units.customBody}
+          </p>
+          <ButtonLink href={`/${locale}/customize`} size="lg" className="mt-8 rtl:text-base rtl:tracking-normal">
+            {t.nav.customize}
+          </ButtonLink>
+        </section>
       </div>
     </>
   );

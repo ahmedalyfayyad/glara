@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { PageTitle } from "@/components/site/PageTitle";
 import { CustomizeLab, type LabProduct } from "@/components/lab/CustomizeLab";
-import { labProducts, localised } from "@/lib/queries";
-import { listMaterials } from "@/lib/materials";
+import { listProducts } from "@/lib/queries";
 import { getDictionary, type Locale, toLocale } from "@/i18n";
 import { localeAlternates } from "@/lib/site";
 
@@ -31,32 +30,28 @@ export default async function CustomizePage({
   const [{ locale: localeParam }, search] = await Promise.all([params, searchParams]);
   const locale = toLocale(localeParam);
   const t = getDictionary(locale);
-  const [rows, materials] = await Promise.all([labProducts(), listMaterials()]);
+  const range = await listProducts();
 
-  const products: LabProduct[] = rows.map((row) => ({
+  const products: LabProduct[] = range.map((row) => ({
     id: row.id,
     slug: row.slug,
-    name: localised(row, "name", locale),
-    image: row.images[0]?.url ?? "/products/linea-oak-01.png",
+    image: row.image,
     basePrice: row.basePrice,
-    finishes: row.finishes.map((finish) => ({
-      key: finish.key,
-      label: locale === "ar" ? finish.labelAr : finish.label,
-      swatch: finish.swatch,
-      imageUrl: finish.imageUrl,
-      priceDelta: finish.priceDelta,
-    })),
-    sizes: row.sizes.map((size) => ({ label: size.label, priceDelta: size.priceDelta })),
+    finish: {
+      key: row.swatches[0]?.key ?? "",
+      label: (locale === "ar" ? row.swatches[0]?.labelAr : row.swatches[0]?.label) ?? row.name,
+      swatch: row.swatches[0]?.swatch ?? "",
+    },
   }));
 
   return (
     <>
-      <PageTitle size="md" eyebrow={t.lab.title} subtitle={t.lab.subtitle}>
+      <PageTitle size="md" subtitle={t.lab.subtitle}>
         {t.nav.customize}
       </PageTitle>
 
       <div className="shell pb-24 pt-12 md:pt-16">
-        <CustomizeLab products={products} materials={materials} initialSlug={search.product} />
+        <CustomizeLab products={products} initialSlug={search.product} />
       </div>
     </>
   );

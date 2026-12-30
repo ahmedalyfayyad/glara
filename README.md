@@ -1,6 +1,6 @@
 # GLARA
 
-**Live: https://glara-dulaxa.vercel.app**
+**Live: https://glara.shop**
 
 Floating bathroom vanity systems — a full storefront built from the Figma source of truth.
 Next.js 15 (App Router) · React 19 · TypeScript · Tailwind CSS v4 · Prisma + PostgreSQL.
@@ -14,12 +14,13 @@ customer accounts, and an admin back office.
 
 ```bash
 npm install
-npm run db:reset
+npm run db:push
+npm run db:seed
 npm run dev
 ```
 
-The app runs at http://localhost:3000 and redirects to `/en` or `/ar` based on the
-`Accept-Language` header (remembered afterwards in a `glara_locale` cookie).
+The app runs at http://localhost:3000 and opens in Arabic; the header toggle switches
+to English and is remembered in a `glara_locale` cookie.
 
 ### Seeded accounts
 
@@ -27,13 +28,12 @@ This repository is public, so it ships no working password. The seed reads the
 admin credentials from the environment:
 
 ```
-SEED_ADMIN_EMAIL="you@example.com"     # optional, defaults to admin@glara-eg.com
+SEED_ADMIN_EMAIL="you@example.com"     # creates the admin when there is none
 SEED_ADMIN_PASSWORD="…"                # optional
 ```
 
 Without `SEED_ADMIN_PASSWORD` the seed mints a random one and prints it once —
-copy it from the seed output. A demo shopper account is created only when
-`NODE_ENV` is not `production`.
+copy it from the seed output.
 
 ### Environment
 
@@ -82,8 +82,7 @@ quiet spell waits for the wake-up instead of failing.
 | `npm start`        | Serve the production build                          |
 | `npm run typecheck`| `tsc --noEmit`                                      |
 | `npm run db:push`  | Push the schema to the database                     |
-| `npm run db:seed`  | Seed the catalogue and accounts                     |
-| `npm run db:reset` | Drop, push and re-seed in one step                  |
+| `npm run db:seed`  | Sync the catalogue (never deletes; see below)       |
 | `npm run db:studio`| Prisma Studio                                       |
 
 ---
@@ -94,17 +93,17 @@ Every page lives under `/[locale]`, where locale is `en` or `ar`.
 
 | Route                      | What it is                                                  |
 | -------------------------- | ----------------------------------------------------------- |
-| `/`                        | Home — hero, collection, customisation band, certifications |
-| `/units`                   | Catalogue with type/finish filters, search and sort         |
-| `/units/[slug]`            | Product detail — gallery, finish, size, add to cart         |
-| `/customize`               | Four-step customisation lab with live pricing               |
+| `/`                        | Home — hero, four finishes, made to measure, how to measure |
+| `/units`                   | The four finishes                                          |
+| `/units/[slug]`            | Product detail — gallery, finish, ask on WhatsApp           |
+| `/customize`               | Made to measure: finish, size, basin, sent on WhatsApp      |
 | `/cart`                    | Cart with quantity control and order summary                |
 | `/checkout`                | Contact, delivery, payment; places the order                |
 | `/orders/[number]`         | Order confirmation                                          |
 | `/account`                 | Orders, saved units, saved configurations                   |
 | `/account/login`, `/register` | Session auth                                             |
 | `/support/[topic]`         | Installation, warranty, care, FAQs                          |
-| `/contact`                 | Enquiry form                                                |
+| `/contact`                 | WhatsApp and phone                                          |
 | `/admin`                   | Dashboard, orders, products, enquiries, subscribers         |
 
 `/sitemap.xml` and `/robots.txt` are generated from the catalogue.
@@ -115,10 +114,7 @@ Every page lives under `/[locale]`, where locale is `en` or `ar`.
 | ---------------------------- | ---------------------- | ---------------------------------------- |
 | `/api/cart`                  | GET POST PATCH DELETE  | Cookie-scoped cart; prices come from the server |
 | `/api/orders`                | POST                   | Creates the order and empties the cart   |
-| `/api/configurations`        | POST                   | Saves a lab build, returns a `CFG-` code |
-| `/api/favorites`             | POST                   | Toggles; requires a session              |
 | `/api/auth/{login,register,logout}` | POST            | JWT session cookie, bcrypt hashes        |
-| `/api/contact`, `/api/newsletter`   | POST            | Validated with zod                       |
 | `/api/admin/orders/[id]`     | PATCH                  | Order status; admin only                 |
 | `/api/admin/products/[id]`   | PATCH                  | Active / featured flags; admin only      |
 
@@ -132,8 +128,8 @@ source of the `Dictionary` type, so a missing Arabic key is a build error.
 Direction, fonts and metadata all follow from the route param.
 
 **Money.** Prices are whole units in the store currency. Anything the customer
-can influence — finish, size, hardware, basin — is priced on the server
-(`src/lib/pricing.ts`, `/api/cart`), never from the client payload. Cart lines
+can influence — finish, size — is priced on the server
+(`/api/cart`), never from the client payload. Cart lines
 snapshot the name and image so a catalogue edit cannot rewrite history.
 
 **Cart.** A `glara_cart` cookie points at a `Cart` row. Signing in claims the
@@ -148,35 +144,23 @@ easing lifted from Figma; components use those tokens rather than raw hex.
 
 ---
 
-## The material library
+## The catalogue and prices
 
-`public/finishes/` and `prisma/materials.json` are generated from the Greenlam
-HPL shade card (2024-26 Egypt edition). The PDF itself is not in the repo — drop
-it in `data/` and re-run the extractor if the range changes.
+`prisma/catalogue.ts` is the range: one wall-hung design in four finishes, made to
+measure. `npm run db:seed` brings the database in line with it. It upserts these
+products and switches off any other; it never deletes a product, order or account.
 
-The extractor renders each shade-card page at 300 DPI, finds the décor labels,
-infers the swatch grid from where those labels sit, and crops the panel above
-each one. 172 décors come out across six categories — woods, colours, stones,
-fabrics, ultra-matt AFX and patterns — each saved as a 512px square plus its
-average colour, which is what the 3D viewer tints untextured edges with.
-
-Décor names are proper nouns on a printed card, so they are not translated; the
-category and finish family are. `SUD`, `GLS` and `MAT` are readable from the card
-itself, which prints the same décor in all three side by side, and `AFX` is
-documented on its own page. Every other suffix is shown as the raw décor code
-rather than a guessed name.
-
-A décor replaces the finish surcharge rather than stacking on it — one surface,
-one price — and `/api/configurations` applies that same rule server-side.
+A product with `basePrice: 0` shows "priced by size", and the order goes through
+WhatsApp with the finish and size already written. Give it a price in EGP and at
+least one size, seed again, and the cart and checkout open for it. The phone number
+and every WhatsApp link come from `src/lib/contact.ts`.
 
 ## The 3D viewer
 
 `src/components/lab/VanityScene.tsx` builds the unit from primitives rather than
-loading a model: the carcass, drawer fronts, countertop, basin and tap are all
-generated from the configuration, so width, décor, hardware and basin change the
-geometry live. The décor texture repeats at a fixed world scale, so the grain
-stays the same size whether the unit is 80cm or 140cm. Lighting is a three-point
-rig rather than an HDR, so nothing is fetched at runtime.
+loading a model: two handleless drawers, the finger gaps, the basin slab and the tap
+are generated from the size and finish, so typing a width changes the unit live. The
+wood is cropped from the product photos and repeats at a fixed world scale.
 
 ---
 
@@ -184,4 +168,4 @@ rig rather than an HDR, so nothing is fetched at runtime.
 
 Figma file `4zvBROXpeCwwRjnTUMGNg3` — home `15:2014`, catalogue `22:3484`,
 product `29:4487`. Product renders were exported from that file into
-`public/products/`.
+`public/products/`. The four current finishes (`glara-*.webp`) replaced them.

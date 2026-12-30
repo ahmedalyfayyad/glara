@@ -1,10 +1,10 @@
 import type { Locale } from "@/i18n/config";
 
-export const CURRENCY = "USD";
+export const CURRENCY = "EGP";
 
 /**
  * Prices are stored as whole units (the catalog has no cents), so the
- * formatter drops the fraction digits — "$4,200", not "$4,200.00".
+ * formatter drops the fraction digits — "EGP 4,200", not "EGP 4,200.00".
  * Arabic keeps Latin digits: mixing Arabic-Indic numerals into a price grid
  * makes the columns impossible to scan.
  */

@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { ProductDetail, type DetailProduct } from "@/components/product/ProductDetail";
 import { ProductCard } from "@/components/product/ProductCard";
 import { Reveal } from "@/components/ui/Reveal";
-import { getProductBySlug, relatedProducts, localised } from "@/lib/queries";
-import { getSessionUser } from "@/lib/auth";
+import { getProductBySlug, listProducts, localised } from "@/lib/queries";
 import { prisma } from "@/lib/prisma";
 import { getDictionary, type Locale, toLocale } from "@/i18n";
 import { CURRENCY } from "@/lib/money";
@@ -47,21 +46,20 @@ export default async function ProductPage({
   const t = getDictionary(locale);
 
   const product = await getProductBySlug(slug);
-  if (!product) notFound();
+  if (!product) {
+    // A unit we no longer make: old links and search results land on the range.
+    const retired = await prisma.product.findUnique({ where: { slug }, select: { id: true } });
+    if (retired) redirect(`/${locale}/units`);
+    notFound();
+  }
 
-  const [related, user] = await Promise.all([
-    relatedProducts(product.id, product.type, 3),
-    getSessionUser(),
-  ]);
-
-  const saved = user
-    ? Boolean(
-        await prisma.favorite.findUnique({
-          where: { userId_productId: { userId: user.id, productId: product.id } },
-          select: { id: true },
-        }),
-      )
-    : false;
+  const range = await listProducts();
+  const related = range.filter((item) => item.id !== product.id);
+  const colours = range.map((item) => ({
+    slug: item.slug,
+    label: locale === "ar" ? item.swatches[0]?.labelAr : item.swatches[0]?.label,
+    swatch: item.swatches[0]?.swatch,
+  }));
 
   const detail: DetailProduct = {
     id: product.id,
@@ -81,7 +79,6 @@ export default async function ProductPage({
     images: product.images.map((image) => ({
       url: image.url,
       alt: image.alt,
-      finishKey: image.finishKey,
     })),
     finishes: product.finishes.map((finish) => ({
       key: finish.key,
@@ -98,14 +95,18 @@ export default async function ProductPage({
     "@type": "Product",
     name: detail.name,
     description: detail.tagline,
-    image: detail.images.map((image) => image.url),
+    image: detail.images.map((image) => `${siteUrl()}${image.url}`),
     brand: { "@type": "Brand", name: "GLARA" },
-    offers: {
-      "@type": "Offer",
-      price: product.basePrice,
-      priceCurrency: CURRENCY,
-      availability: "https://schema.org/PreOrder",
-    },
+    color: detail.finishes[0]?.label,
+    // No price yet means no offer: search engines must never be told "0".
+    ...(product.basePrice > 0 && {
+      offers: {
+        "@type": "Offer",
+        price: product.basePrice,
+        priceCurrency: CURRENCY,
+        availability: "https://schema.org/PreOrder",
+      },
+    }),
   };
 
   const base = siteUrl();
@@ -144,7 +145,7 @@ export default async function ProductPage({
           <span className="text-ink-60">{detail.name}</span>
         </nav>
 
-        <ProductDetail product={detail} initiallySaved={saved} signedIn={Boolean(user)} />
+        <ProductDetail product={detail} colours={colours} />
 
         {related.length > 0 && (
           <section className="mt-24 md:mt-32">

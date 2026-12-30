@@ -5,17 +5,14 @@ const LOCALE_COOKIE = "glara_locale";
 
 const PUBLIC_FILE = /\.(?:png|jpe?g|svg|webp|avif|ico|gif|txt|xml|webmanifest|woff2?)$/i;
 
+/*
+ * Customers are in Egypt and many of their phones are set to English, so the
+ * browser language is a poor guide. Arabic first; the header toggle is remembered.
+ */
 function pickLocale(request: NextRequest): string {
   const cookie = request.cookies.get(LOCALE_COOKIE)?.value;
   if (cookie && (locales as readonly string[]).includes(cookie)) return cookie;
 
-  const header = request.headers.get("accept-language") ?? "";
-  // "ar-EG,ar;q=0.9,en;q=0.8" → first supported tag wins
-  for (const part of header.split(",")) {
-    const tag = part.split(";")[0]?.trim().toLowerCase() ?? "";
-    const base = tag.split("-")[0];
-    if ((locales as readonly string[]).includes(base)) return base;
-  }
   return defaultLocale;
 }
 

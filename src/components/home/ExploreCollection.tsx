@@ -5,9 +5,9 @@ import { getDictionary, type Locale } from "@/i18n";
 import type { ProductListItem } from "@/lib/queries";
 
 /**
- * The artboard gives this section the whole page: six renders at full size on
- * white, nothing but the heading above them. On a phone the same six become a
- * horizontal rail so the row stays one screen tall instead of six.
+ * The artboard gives this section the whole page: the four finishes in the
+ * same room, side by side, so the colour is the only thing that changes. On a
+ * phone they become a horizontal rail.
  */
 export function ExploreCollection({
   products,
@@ -23,7 +23,7 @@ export function ExploreCollection({
       {/* Figma: Inter Light 105px on a 1290 canvas, 2.4px tracking */}
       <Reveal as="h2" className="px-5 text-center">
         <span
-          className="block font-light uppercase leading-[1.04] tracking-[0.023em]"
+          className="block font-light uppercase leading-[1.04] rtl:leading-[1.4]"
           style={{ fontSize: "min(8.14vw, 105px)" }}
         >
           {t.home.exploreTitle}
@@ -31,21 +31,20 @@ export function ExploreCollection({
       </Reveal>
 
       <div
-        className="rail mt-10 gap-5 px-5 md:mt-16 sm:grid sm:grid-cols-2 sm:gap-x-8 sm:gap-y-14 sm:overflow-visible sm:px-10 lg:grid-cols-3 lg:gap-x-12 lg:gap-y-20 lg:px-[60px]"
+        className="rail mt-10 gap-5 px-5 md:mt-16 sm:grid sm:grid-cols-2 sm:gap-x-6 sm:gap-y-10 sm:overflow-visible sm:px-10 lg:grid-cols-4 lg:gap-x-6 lg:px-[60px]"
         style={{ scrollPaddingInline: "1.25rem" }}
       >
         {products.map((product, index) => (
           <Reveal
             key={product.id}
-            delay={(index % 3) * 110}
+            delay={index * 90}
             className="w-[76vw] max-w-[420px] sm:w-auto sm:max-w-none"
           >
             <ProductCard
               product={product}
               locale={locale}
-              variant="bare"
-              priority={index < 3}
-              sizes="(min-width: 1024px) 30vw, (min-width: 640px) 46vw, 76vw"
+              priority={index < 2}
+              sizes="(min-width: 1024px) 23vw, (min-width: 640px) 46vw, 76vw"
             />
           </Reveal>
         ))}

@@ -12,14 +12,14 @@ export function CustomizeBand({ locale }: { locale: Locale }) {
           <Reveal className="w-full">
             <h2
               id="customize-heading"
-              className="font-display text-center leading-[0.45] text-white"
+              className="font-display text-center leading-[1.1] text-white"
               style={{ fontSize: "clamp(46px, 12vw, 155px)" }}
             >
               {t.home.customizeTitle}
             </h2>
           </Reveal>
 
-          <p className="max-w-[52ch] text-center text-base font-light leading-[1.6] text-line md:leading-[2.36]">
+          <p className="max-w-[52ch] text-center text-base leading-[1.9] text-white">
             {t.home.customizeSubtitle}
           </p>
 
@@ -37,7 +37,7 @@ export function CustomizeBand({ locale }: { locale: Locale }) {
                 <span className="text-center text-sm font-semibold tracking-[0.045em] text-white md:text-xl">
                   {step.title}
                 </span>
-                <span className="text-center text-xs font-extralight tracking-[0.045em] text-white/90 md:text-base">
+                <span className="text-center text-sm text-white md:text-base">
                   {step.caption}
                 </span>
               </Reveal>

@@ -53,7 +53,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "invalid_combination" }, { status: 400 });
   }
 
-  // A saved Lab build carries its own price — never recompute it from the catalog.
+  // Priced by size: those go through WhatsApp, never through the cart at zero.
+  if (product.basePrice <= 0) {
+    return NextResponse.json({ error: "price_on_request" }, { status: 409 });
+  }
+
+  // A saved build carries its own price — never recompute it from the catalog.
   const config = configId
     ? await prisma.configuration.findUnique({ where: { id: configId } })
     : null;
@@ -82,7 +87,7 @@ export async function POST(request: Request) {
         name: product.name,
         nameAr: product.nameAr,
         slug: product.slug,
-        imageUrl: finish.imageUrl || product.images[0]?.url || "/products/linea-oak-01.png",
+        imageUrl: finish.imageUrl || product.images[0]?.url || "/products/glara-oak-room.webp",
         configId: config?.id ?? null,
       },
     });

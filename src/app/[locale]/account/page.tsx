@@ -125,7 +125,7 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
                 <Link href={`/${locale}/units/${favorite.product.slug}`} className="group block">
                   <div className="relative aspect-4/3">
                     <Image
-                      src={favorite.product.images[0]?.url ?? "/products/linea-oak-01.png"}
+                      src={favorite.product.images[0]?.url ?? "/products/glara-oak-room.webp"}
                       alt=""
                       fill
                       sizes="(min-width: 768px) 22vw, 45vw"

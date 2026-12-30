@@ -2,17 +2,19 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useCart } from "@/components/providers/CartProvider";
 import { useI18n } from "@/components/providers/I18nProvider";
 import { otherLocale } from "@/i18n/config";
+import { PHONE_DISPLAY, TEL_HREF, whatsappHref } from "@/lib/contact";
 import { cx } from "@/lib/utils";
 import {
   CartIcon,
   CloseIcon,
   MenuIcon,
-  SearchIcon,
+  PhoneIcon,
   UserIcon,
+  WhatsAppIcon,
 } from "@/components/icons";
 
 type SessionUser = { id: string; name: string; role: "USER" | "ADMIN" } | null;
@@ -25,9 +27,6 @@ export function Header({ user }: { user: SessionUser }) {
 
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [query, setQuery] = useState("");
-  const searchRef = useRef<HTMLInputElement>(null);
 
   const href = (path: string) => `/${locale}${path === "/" ? "" : path}`;
   const strippedPath = pathname.replace(/^\/(en|ar)/, "") || "/";
@@ -43,12 +42,7 @@ export function Header({ user }: { user: SessionUser }) {
 
   useEffect(() => {
     setMenuOpen(false);
-    setSearchOpen(false);
   }, [pathname]);
-
-  useEffect(() => {
-    if (searchOpen) searchRef.current?.focus();
-  }, [searchOpen]);
 
   useEffect(() => {
     document.body.style.overflow = menuOpen ? "hidden" : "";
@@ -59,9 +53,7 @@ export function Header({ user }: { user: SessionUser }) {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      setMenuOpen(false);
-      setSearchOpen(false);
+      if (event.key === "Escape") setMenuOpen(false);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -74,16 +66,10 @@ export function Header({ user }: { user: SessionUser }) {
     router.refresh();
   }
 
-  function submitSearch(event: React.FormEvent) {
-    event.preventDefault();
-    const term = query.trim();
-    setSearchOpen(false);
-    router.push(term ? `${href("/units")}?q=${encodeURIComponent(term)}` : href("/units"));
-  }
-
   const navLinks = [
     { path: "/units", label: t.nav.units, accent: false },
     { path: "/customize", label: t.nav.customize, accent: true },
+    { path: "/support/warranty", label: t.nav.warranty, accent: false },
   ];
 
   return (
@@ -153,61 +139,49 @@ export function Header({ user }: { user: SessionUser }) {
               {otherLocale(locale).toUpperCase()}
             </button>
 
-            <button
-              type="button"
-              onClick={() => setSearchOpen((open) => !open)}
-              aria-label={t.nav.search}
-              aria-expanded={searchOpen}
+            <a
+              href={TEL_HREF}
+              aria-label={`${t.product.call} ${PHONE_DISPLAY}`}
               className="transition-colors hover:text-gold"
             >
-              <SearchIcon />
-            </button>
+              <PhoneIcon />
+            </a>
 
-            <Link
-              href={href(user ? "/account" : "/account/login")}
-              aria-label={t.nav.account}
-              className="hidden transition-colors hover:text-gold sm:block"
+            <a
+              href={whatsappHref(t.whatsapp.general)}
+              target="_blank"
+              rel="noreferrer noopener"
+              aria-label={t.whatsapp.cta}
+              className="transition-colors hover:text-gold"
             >
-              <UserIcon />
-            </Link>
+              <WhatsAppIcon />
+            </a>
 
-            <Link
-              href={href("/cart")}
-              aria-label={`${t.nav.cart} (${cart.count})`}
-              className="relative transition-colors hover:text-gold"
-            >
-              <CartIcon />
-              {cart.count > 0 && (
+            {user && (
+              <Link
+                href={href("/account")}
+                aria-label={t.nav.account}
+                className="hidden transition-colors hover:text-gold sm:block"
+              >
+                <UserIcon />
+              </Link>
+            )}
+
+            {cart.count > 0 && (
+              <Link
+                href={href("/cart")}
+                aria-label={`${t.nav.cart} (${cart.count})`}
+                className="relative transition-colors hover:text-gold"
+              >
+                <CartIcon />
                 <span className="absolute -end-2 -top-2 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-gold px-1 text-[10px] font-medium leading-none text-white">
                   {cart.count}
                 </span>
-              )}
-            </Link>
+              </Link>
+            )}
           </div>
         </div>
 
-        {/* Search drawer */}
-        <div
-          className={cx(
-            "overflow-hidden border-line transition-[max-height,opacity] duration-500 ease-[var(--ease-luxe)]",
-            searchOpen ? "max-h-32 border-t opacity-100" : "max-h-0 opacity-0",
-          )}
-        >
-          <form onSubmit={submitSearch} className="shell flex items-center gap-4 py-5">
-            <SearchIcon size={18} className="shrink-0 text-ink-40" />
-            <input
-              ref={searchRef}
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder={t.units.searchPlaceholder}
-              className="w-full bg-transparent text-lg font-light outline-none"
-              aria-label={t.nav.search}
-            />
-            <button type="submit" className="label-caps shrink-0 text-gold hover:text-gold-dark">
-              {t.common.search}
-            </button>
-          </form>
-        </div>
       </header>
 
       {/* Mobile drawer */}
@@ -252,16 +226,20 @@ export function Header({ user }: { user: SessionUser }) {
                 {link.label}
               </Link>
             ))}
-            <Link href={href("/cart")} className="py-3 text-2xl font-light tracking-[0.03em]">
-              {t.nav.cart}
-              {cart.count > 0 && <span className="ms-2 text-gold">({cart.count})</span>}
+            <Link href={href("/contact")} className="py-3 text-2xl font-light tracking-[0.03em]">
+              {t.contact.title}
             </Link>
-            <Link
-              href={href(user ? "/account" : "/account/login")}
-              className="py-3 text-2xl font-light tracking-[0.03em]"
-            >
-              {user ? t.account.title : t.common.signIn}
-            </Link>
+            {cart.count > 0 && (
+              <Link href={href("/cart")} className="py-3 text-2xl font-light tracking-[0.03em]">
+                {t.nav.cart}
+                <span className="ms-2 text-gold">({cart.count})</span>
+              </Link>
+            )}
+            {user && (
+              <Link href={href("/account")} className="py-3 text-2xl font-light tracking-[0.03em]">
+                {t.account.title}
+              </Link>
+            )}
             {user?.role === "ADMIN" && (
               <Link href={href("/admin")} className="py-3 text-2xl font-light tracking-[0.03em]">
                 {t.admin.title}
@@ -278,10 +256,10 @@ export function Header({ user }: { user: SessionUser }) {
             >
               {otherLocale(locale).toUpperCase()}
             </button>
-            <p className="mt-4 text-sm text-ink-60">{t.footer.email}</p>
-            <p className="text-sm text-ink-60" dir="ltr">
-              {t.footer.phone}
-            </p>
+            <a href={TEL_HREF} className="mt-5 flex items-center gap-3 text-base text-ink-70">
+              <PhoneIcon size={18} />
+              <span dir="ltr">{PHONE_DISPLAY}</span>
+            </a>
           </div>
         </nav>
       </div>

@@ -5,6 +5,7 @@ import "../globals.css";
 
 import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
+import { FloatingWhatsApp } from "@/components/site/FloatingWhatsApp";
 import { CartProvider } from "@/components/providers/CartProvider";
 import { I18nProvider } from "@/components/providers/I18nProvider";
 import { getDictionary } from "@/i18n";
@@ -67,11 +68,13 @@ export async function generateMetadata({
       alternateLocale: locale === "ar" ? "en_US" : "ar_EG",
       url: `${base}/${locale}`,
       type: "website",
+      images: [{ url: "/brand/og.jpg", width: 1200, height: 630, alt: t.meta.homeTitle }],
     },
     twitter: {
       card: "summary_large_image",
       title: t.meta.homeTitle,
       description: t.meta.description,
+      images: ["/brand/og.jpg"],
     },
     robots: {
       index: true,
@@ -122,6 +125,7 @@ export default async function LocaleLayout({
                 {children}
               </main>
               <Footer locale={locale} />
+              <FloatingWhatsApp />
             </div>
           </CartProvider>
         </I18nProvider>

@@ -27,11 +27,6 @@ export function orderNumber(): string {
   return `GLR-${randomCode(7)}`;
 }
 
-/** CFG-4B7X — the code a customer quotes when they call about a saved build. */
-export function configCode(): string {
-  return `CFG-${randomCode(5)}`;
-}
-
 export function cartToken(): string {
   return crypto.randomUUID();
 }
@@ -45,4 +40,11 @@ export function parseSpecs(
   } catch {
     return [];
   }
+}
+
+/** Digits only, with ٠–٩ and ۰–۹ from Arabic keyboards turned into 0–9. */
+export function latinDigits(value: string): string {
+  return value
+    .replace(/[\u0660-\u0669\u06f0-\u06f9]/g, (digit) => String(digit.charCodeAt(0) & 0xf))
+    .replace(/\D/g, "");
 }

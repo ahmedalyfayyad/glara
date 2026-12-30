@@ -14,11 +14,14 @@ const STATIC_PATHS = [
   "/support/faqs",
 ];
 
+/** Built once an hour, not only on deploy, so a catalogue change reaches search engines. */
+export const revalidate = 3600;
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = siteUrl();
 
   /*
-   * The sitemap is generated at build time. A database that is unreachable then
+   * The first copy is generated at build time. A database that is unreachable then
    * should cost us the product URLs, not the whole deployment — `migrate deploy`
    * in the build script is what fails loudly when the connection is genuinely bad.
    */

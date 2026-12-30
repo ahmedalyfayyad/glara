@@ -4,8 +4,9 @@ import Link from "next/link";
 import { PageTitle } from "@/components/site/PageTitle";
 import { Accordion } from "@/components/ui/Accordion";
 import { Reveal } from "@/components/ui/Reveal";
-import { ButtonLink } from "@/components/ui/Button";
+import { WhatsAppButton } from "@/components/site/WhatsAppButton";
 import { getDictionary, locales, type Locale, toLocale } from "@/i18n";
+import { whatsappHref } from "@/lib/contact";
 import { localeAlternates } from "@/lib/site";
 
 const TOPICS = ["installation", "warranty", "care", "faqs"] as const;
@@ -90,9 +91,7 @@ export default async function SupportPage({
             <h2 className="font-display text-2xl md:text-3xl">{t.contact.title}</h2>
             <p className="mx-auto mt-3 max-w-[44ch] text-base text-ink-60">{t.contact.subtitle}</p>
             <div className="mt-7">
-              <ButtonLink href={`/${locale}/contact`} variant="solid">
-                {t.contact.send}
-              </ButtonLink>
+              <WhatsAppButton href={whatsappHref(t.whatsapp.general)}>{t.whatsapp.cta}</WhatsAppButton>
             </div>
           </div>
         </div>

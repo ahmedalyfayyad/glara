@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { PageTitle } from "@/components/site/PageTitle";
-import { ContactForm } from "@/components/site/ContactForm";
-import { MailIcon, MapPinIcon, PhoneIcon } from "@/components/icons";
-import { getDictionary, type Locale, toLocale } from "@/i18n";
+import { WhatsAppButton } from "@/components/site/WhatsAppButton";
+import { InstagramIcon, PhoneIcon, TikTokIcon } from "@/components/icons";
+import { getDictionary, toLocale } from "@/i18n";
+import { PHONE_DISPLAY, SOCIAL, TEL_HREF, whatsappHref } from "@/lib/contact";
 import { localeAlternates } from "@/lib/site";
 
 export async function generateMetadata({
@@ -32,33 +33,36 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
       </PageTitle>
 
       <div className="shell pb-24 pt-12 md:pt-16">
-        <div className="grid gap-12 lg:grid-cols-[1fr_300px] lg:gap-16">
-          <div className="order-2 lg:order-1">
-            <ContactForm />
-          </div>
+        <div className="mx-auto grid max-w-[920px] border-y border-line md:grid-cols-2">
+          <section className="py-10 md:pe-12">
+            <h2 className="text-2xl font-normal">{t.contact.whatsappTitle}</h2>
+            <p className="mt-3 text-base leading-[1.9] text-ink-70">{t.contact.whatsappBody}</p>
+            <WhatsAppButton href={whatsappHref(t.whatsapp.general)} className="mt-7 w-full">
+              {t.whatsapp.cta}
+            </WhatsAppButton>
+          </section>
 
-          <aside className="order-1 lg:order-2">
-            <h2 className="label-caps">{t.contact.studio}</h2>
-            <ul className="mt-6 space-y-5 text-base text-ink-70">
-              <li className="flex items-start gap-3">
-                <MapPinIcon size={18} className="mt-1 shrink-0 text-gold" />
-                <span>{t.footer.address}</span>
-              </li>
-              <li className="flex items-center gap-3">
-                <PhoneIcon size={18} className="shrink-0 text-gold" />
-                <a href="tel:+201011911502" dir="ltr" className="link-underline hover:text-ink">
-                  {t.footer.phone}
-                </a>
-              </li>
-              <li className="flex items-center gap-3">
-                <MailIcon size={18} className="shrink-0 text-gold" />
-                <a href="mailto:info@glara-eg.com" className="link-underline hover:text-ink">
-                  {t.footer.email}
-                </a>
-              </li>
-            </ul>
-            <p className="mt-8 border-t border-line pt-6 text-base text-ink-60">{t.contact.hours}</p>
-          </aside>
+          <section className="border-t border-line py-10 md:border-s md:border-t-0 md:ps-12">
+            <h2 className="text-2xl font-normal">{t.contact.callTitle}</h2>
+            <p className="mt-3 text-base leading-[1.9] text-ink-70">{t.contact.callBody}</p>
+            <a
+              href={TEL_HREF}
+              className="mt-7 flex min-h-14 items-center justify-center gap-3 border border-ink px-8 text-lg transition-colors duration-500 hover:border-gold-dark hover:text-gold-dark"
+            >
+              <PhoneIcon size={20} />
+              <span dir="ltr">{PHONE_DISPLAY}</span>
+            </a>
+          </section>
+        </div>
+
+        <div className="mt-12 flex items-center justify-center gap-6 text-base text-ink-70">
+          <p>{t.contact.followTitle}</p>
+          <a href={SOCIAL.instagram} target="_blank" rel="noreferrer noopener" aria-label="Instagram" className="hover:text-gold-dark">
+            <InstagramIcon size={24} />
+          </a>
+          <a href={SOCIAL.tiktok} target="_blank" rel="noreferrer noopener" aria-label="TikTok" className="hover:text-gold-dark">
+            <TikTokIcon size={24} />
+          </a>
         </div>
       </div>
     </>

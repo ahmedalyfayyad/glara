@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ProductToggles } from "@/components/admin/ProductToggles";
 import { prisma } from "@/lib/prisma";
-import { formatPrice } from "@/lib/money";
+import { Price } from "@/components/product/Price";
 import { getDictionary, type Locale, toLocale } from "@/i18n";
 
 export const dynamic = "force-dynamic";
@@ -33,10 +33,10 @@ export default async function AdminProductsPage({
               {t.admin.products}
             </th>
             <th scope="col" className="px-4 py-3 text-start font-normal">
-              {t.units.type}
+              {t.admin.type}
             </th>
             <th scope="col" className="px-4 py-3 text-start font-normal">
-              {t.units.price}
+              {t.admin.price}
             </th>
             <th scope="col" className="px-4 py-3 text-start font-normal">
               {t.admin.ordersCount}
@@ -53,7 +53,7 @@ export default async function AdminProductsPage({
                 <div className="flex items-center gap-3">
                   <div className="relative h-12 w-16 shrink-0">
                     <Image
-                      src={product.images[0]?.url ?? "/products/linea-oak-01.png"}
+                      src={product.images[0]?.url ?? "/products/glara-oak-room.webp"}
                       alt=""
                       fill
                       sizes="64px"
@@ -71,7 +71,7 @@ export default async function AdminProductsPage({
               <td className="px-4 py-4 text-ink-60">
                 {t.units.types[product.type as keyof typeof t.units.types] ?? product.type}
               </td>
-              <td className="px-4 py-4">{formatPrice(product.basePrice, locale)}</td>
+              <td className="px-4 py-4"><Price amount={product.basePrice} locale={locale} /></td>
               <td className="px-4 py-4 text-ink-60">{product._count.orderItems}</td>
               <td className="px-4 py-4">
                 <div className="flex justify-end">

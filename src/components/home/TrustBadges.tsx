@@ -2,7 +2,7 @@ import { Reveal } from "@/components/ui/Reveal";
 import { getDictionary, type Locale } from "@/i18n";
 import { AwardIcon, BoxIcon, DropletIcon, RulerIcon, ShieldIcon } from "@/components/icons";
 
-const icons = [AwardIcon, ShieldIcon, DropletIcon, BoxIcon, RulerIcon];
+const icons = [RulerIcon, DropletIcon, ShieldIcon, AwardIcon, BoxIcon];
 
 export function TrustBadges({ locale }: { locale: Locale }) {
   const t = getDictionary(locale);

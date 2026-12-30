@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useI18n } from "@/components/providers/I18nProvider";
 import { ChevronLeftIcon, ChevronRightIcon } from "@/components/icons";
-import { formatPrice } from "@/lib/money";
+import { Price } from "@/components/product/Price";
 
 export type HeroItem = {
   slug: string;
@@ -176,17 +176,17 @@ export function HeroCarousel({ items }: { items: HeroItem[] }) {
             onFocus={() => bringForward(index)}
             onMouseEnter={() => bringForward(index)}
             aria-label={item.name}
-            className="absolute start-1/2 top-1/2 -ms-[32vw] -mt-[14vw] block w-[64vw] max-w-[520px] transition-[filter] duration-300 will-change-transform sm:-ms-[23vw] sm:-mt-[10vw] sm:w-[46vw] lg:-ms-[16vw] lg:-mt-[7vw] lg:w-[32vw]"
+            className="absolute start-1/2 top-1/2 -ms-[112px] -mt-[112px] block w-[224px] transition-[filter] duration-300 will-change-transform sm:-ms-[140px] sm:-mt-[140px] sm:w-[280px] lg:-ms-[170px] lg:-mt-[170px] lg:w-[340px]"
             style={{ transform: "translate3d(0,0,0) scale(0.5)", opacity: 0 }}
             draggable={false}
           >
-            <div className="relative aspect-4/3 w-full">
+            <div className="relative aspect-square w-full">
               <Image
                 src={item.image}
                 alt=""
                 fill
                 priority={index === 0}
-                sizes="(min-width: 1024px) 32vw, (min-width: 640px) 46vw, 64vw"
+                sizes="(min-width: 1024px) 410px, (min-width: 640px) 340px, 270px"
                 className="object-contain drop-shadow-[0_26px_42px_rgba(26,26,26,0.14)]"
                 draggable={false}
               />
@@ -199,14 +199,13 @@ export function HeroCarousel({ items }: { items: HeroItem[] }) {
       {focused && (
         <div className="relative z-[120] mx-auto -mt-2 max-w-[42ch] px-5 text-center">
           <div key={focused.slug} style={{ animation: "glara-fade-up 0.55s var(--ease-luxe) both" }}>
-            <p className="eyebrow text-gold">{focused.collection}</p>
+            <p className="eyebrow text-gold-dark">{focused.collection}</p>
             <h2 className="mt-2 text-lg font-light tracking-[0.02em] md:text-2xl">{focused.name}</h2>
             <p className="mt-2 text-sm leading-relaxed text-ink-60 md:text-base">{focused.tagline}</p>
 
             <div className="mt-3 flex items-center justify-center gap-4">
-              <p className="text-sm text-ink-40">
-                <span className="me-1">{t.common.from}</span>
-                <span className="text-ink">{formatPrice(focused.price, locale)}</span>
+              <p className="text-sm text-ink-60">
+                <Price amount={focused.price} locale={locale} />
               </p>
               {focused.swatches.length > 0 && (
                 <span className="flex gap-1.5" aria-hidden="true">
